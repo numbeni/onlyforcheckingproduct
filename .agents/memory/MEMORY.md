@@ -1,0 +1,6 @@
+- [Server color gradient support](server-color-gradient.md) — server.color can be a CSS gradient string; use `background:` not `backgroundColor:` everywhere to support both.
+- [Site rename endpoint](site-rename.md) — PATCH /api/sites/:id/rename updates name, url, host; operator+ required; host auto-extracted via `new URL(url).hostname`.
+- [Dashboard accordion state](dashboard-accordion.md) — openServers is `Set<number>` (not `"all"`); empty set = all collapsed (default); sortedServers drives allOpen + toggleAllServers.
+- [All-in-one import/export](all-in-one-io.md) — POST /api/sites/all-in-one-import + GET /api/sites/all-in-one-export; format: "Name | CODE\nurl\nurl\n"; matches server by code first.
+- [Shop fallback architecture](shop-fallback.md) — /shop logic centralised in applyShopOverride() called INSIDE runAndStoreCheck; result mutated before DB insert so incident/streak/alert logic all see correct status. alsoShop DB flag enables it on every check; checkShopFallback option enables it for Phase 2 & Phase 3 sweeps. Old separated shopFallbackOk() removed.
+- [Product check integration](product-check-integration.md) — two new statuses product_page_issue + homepage_issue_product_ok; run concurrently with runFullCheck via Promise.all; applyProductCheckOverride mutates result before DB insert; no new DB columns needed.

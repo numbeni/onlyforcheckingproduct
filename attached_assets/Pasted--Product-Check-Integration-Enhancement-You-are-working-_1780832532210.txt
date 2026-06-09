@@ -1,0 +1,407 @@
+# Product Check Integration Enhancement
+
+You are working on an existing monitoring platform that already includes a fully implemented Product Check feature, including:
+
+* Product discovery logic
+* Homepage-based product detection
+* Sitemap-based product detection
+* Product URL sampling
+* Product validation and probing
+* Product diagnostics UI
+* Enable/Disable Product Check setting
+
+The existing Product Check implementation is already working and must be treated as the source of truth.
+
+---
+
+## CRITICAL ARCHITECTURAL REQUIREMENT
+
+Do NOT create:
+
+* A new monitor type
+* A separate Product Monitor
+* A parallel monitoring engine
+* A duplicate incident system
+* A duplicate status engine
+* A separate monitoring workflow
+
+This task is NOT a rewrite.
+
+This task is NOT a new subsystem.
+
+This task is an integration and enhancement of an existing feature.
+
+The existing monitoring architecture must remain intact.
+
+The existing Product Check implementation must be reused.
+
+The goal is simply to promote Product Check from a diagnostics-only capability into a native part of the existing monitoring lifecycle.
+
+Desired architecture:
+
+Normal Monitoring Cycle
+↓
+DNS / HTTP / TCP / Existing Checks
+↓
+Base Status Calculated
+↓
+If Product Check Enabled
+Run Existing Product Check Logic
+↓
+Adjust Final Status If Needed
+↓
+Incidents / Alerts / History / Live Updates
+
+Product Check must act only as an additional validation layer on top of the existing site health evaluation.
+
+---
+
+# Goal
+
+Currently operators can enable Product Check for a site and manually run checks from the Diagnostics section.
+
+We want every monitoring cycle to automatically execute Product Check for sites where Product Check is enabled.
+
+The existing Product Check logic already knows how to:
+
+* Discover product URLs
+* Parse homepage links
+* Parse sitemaps
+* Select sample products
+* Probe product pages
+* Determine product page health
+
+Reuse all existing logic.
+
+Do not reimplement it.
+
+---
+
+# Automatic Product Verification
+
+For every monitoring cycle:
+
+1. Run the existing monitoring workflow normally.
+2. Calculate the site's normal status.
+3. If Product Check is enabled:
+
+   * Execute the existing Product Check logic.
+   * Check at least one discovered product page.
+   * Reuse existing discovery and validation mechanisms.
+   * Reuse existing caching and optimization where available.
+4. Use the Product Check result to derive the final site status.
+
+---
+
+# Status Logic
+
+## Scenario A
+
+Homepage Status = UP
+
+or
+
+Homepage Status = SLOW
+
+or
+
+Homepage Status = DEGRADED
+
+or any other healthy/non-down state
+
+AND
+
+Product Check = Successful
+
+Result:
+
+Keep existing behavior.
+
+Examples:
+
+UP → remains UP
+
+SLOW → remains SLOW
+
+DEGRADED → remains DEGRADED
+
+No warning required.
+
+---
+
+## Scenario B
+
+Homepage Status = UP / SLOW / DEGRADED / any non-down state
+
+BUT
+
+Product Check = Failed
+
+Create a new status:
+
+PRODUCT_PAGE_ISSUE
+
+Meaning:
+
+"The website itself is reachable, but the product page validation failed."
+
+This status must be fully integrated everywhere status is displayed or processed.
+
+---
+
+## Scenario C
+
+Homepage Status = DOWN
+
+BUT
+
+Product Check = Successful
+
+Create a new status:
+
+HOMEPAGE_ISSUE_PRODUCT_OK
+
+Meaning:
+
+"The homepage is failing but product pages are still reachable."
+
+This status must also be fully integrated everywhere status is displayed or processed.
+
+---
+
+## Scenario D
+
+Homepage Status = DOWN
+
+AND
+
+Product Check = Failed
+
+Keep existing DOWN behavior unchanged.
+
+---
+
+# Full Platform Integration
+
+The new behavior must be treated as a native platform capability.
+
+Review and update all affected areas including:
+
+* Monitoring engine
+* Status derivation
+* Status rendering
+* Dashboard
+* Site detail pages
+* API responses
+* Database persistence
+* Historical checks
+* Incident engine
+* Alerting system
+* SSE updates
+* Live updates
+* Statistics
+* Aggregations
+* Reporting
+* Diagnostics pages
+* Status badges
+* Filters
+* Search functionality
+* Any area that consumes monitoring statuses
+
+The new statuses must behave exactly like first-class statuses already present in the system.
+
+---
+
+# Performance Requirements
+
+This feature must be highly optimized.
+
+Requirements:
+
+* Reuse existing Product Check implementation.
+* Avoid duplicate requests whenever possible.
+* Avoid duplicate discovery operations.
+* Avoid unnecessary sitemap parsing.
+* Minimize additional latency per monitoring cycle.
+* Preserve monitoring throughput.
+* Preserve scalability.
+* Prefer asynchronous execution where appropriate.
+* Do not block unrelated monitoring operations.
+* Keep resource consumption low.
+* Ensure the system scales cleanly across large numbers of monitored websites.
+
+The monitoring architecture should remain efficient even when many sites have Product Check enabled.
+
+---
+
+# Live Console Requirements
+
+Do NOT redesign the Live Console.
+
+Do NOT create a new console subsystem.
+
+Do NOT create a new stream.
+
+Simply add compact Product Check events into the existing monitoring output.
+
+Current style:
+
+dns
+Bing
+dns ok (1ms) 150.171.27.10
+
+http
+Bing
+http ok 200 128ms
+
+tcp
+Bing
+tcp 80=open 443=open
+
+incident
+Bing
+success 15/2
+
+Add Product Check entries using the same compact style.
+
+Examples:
+
+product
+ExampleSite
+checking product page
+
+product
+ExampleSite
+product ok
+
+or
+
+product
+ExampleSite
+product failed
+
+or
+
+product
+ExampleSite
+status adjusted: PRODUCT_PAGE_ISSUE
+
+Keep messages extremely compact.
+
+The objective is visibility without clutter.
+
+The console should clearly show when Product Check is running and what result was obtained.
+
+---
+
+# Logging Requirements
+
+Product Check activity must be visible in logs.
+
+Suggested events:
+
+* Product Check started
+* Product URL discovered
+* Product URL selected
+* Product probe successful
+* Product probe failed
+* Product Check completed
+* Final monitoring status adjusted
+
+However:
+
+* Avoid excessive logging.
+* Avoid log spam.
+* Avoid noisy repetitive entries.
+
+Logging should remain consistent with the current platform style.
+
+---
+
+# Diagnostics Improvements
+
+Enhance the existing Product Check section inside each site's Diagnostics page.
+
+Add useful operational visibility including:
+
+* Last automatic Product Check timestamp
+* Last Product Check result
+* Last successful Product URL
+* Last checked Product URL
+* Product Check status
+* Product response time
+* Discovery source (Homepage / Sitemap)
+* Product Check enabled state
+
+Operators should be able to immediately confirm:
+
+* Product Check is enabled
+* Automatic checks are running
+* The latest result
+* The latest product page tested
+
+without needing to manually execute diagnostics.
+
+---
+
+# Historical Data
+
+Store Product Check results in a way that allows operators to review historical behavior.
+
+Where appropriate:
+
+* Preserve timestamps
+* Preserve final result
+* Preserve selected product URL
+* Preserve response metrics
+
+Integrate with existing history mechanisms rather than creating a separate history system.
+
+---
+
+# Backward Compatibility
+
+Must preserve:
+
+* Existing monitoring workflows
+* Existing site configurations
+* Existing Product Check settings
+* Existing diagnostics functionality
+* Existing alerts
+* Existing APIs where possible
+* Existing status processing
+
+No breaking changes should be introduced unless absolutely necessary.
+
+---
+
+# Final Deliverable
+
+Implement this as a production-grade enhancement.
+
+The existing Product Check feature must become a native part of the monitoring lifecycle whenever Product Check is enabled.
+
+The implementation must remain fully synchronized with:
+
+* Monitoring Engine
+* Status Calculation
+* Incident Processing
+* Alerting
+* Dashboard UI
+* Site Details
+* Historical Records
+* Live Console
+* Logs
+* Diagnostics
+* APIs
+* Real-Time Updates
+
+Most importantly:
+
+Reuse the existing Product Check implementation and extend the platform around it.
+
+Do not replace it.
+Do not duplicate it.
+Do not build a parallel monitoring system.
+
+Integrate it cleanly into the current monitoring lifecycle while maintaining performance, scalability, consistency, and backward compatibility.
